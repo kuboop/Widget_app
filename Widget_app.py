@@ -133,11 +133,11 @@ def get_youtube_title():
     return found_title if found_title else "Nič nehrá"
 
 def fetch_edupage():
-    if EDUPAGE_SUBDOMAIN == "tvojaskola" or EDUPAGE_USERNAME == "tvoje.meno":
+    if EDUPAGE_SUBDOMAIN == "nazov.skoly" or EDUPAGE_USERNAME == "tvoje.meno":
         return {
             "timetable": [],
-            "substitution": ["Nastav EDUPAGE údaje v widget.py"],
-            "error": "Nastav EDUPAGE údaje v widget.py"
+            "substitution": ["Nastav EDUPAGE údaje v Widget_app.py"],
+            "error": "Nastav EDUPAGE údaje v Widget_app.py"
         }
     try:
         edupage = Edupage()
