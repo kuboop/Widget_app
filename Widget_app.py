@@ -12,9 +12,9 @@ import webbrowser
 import psutil
 from edupage_api import Edupage
 
-# Suradnice pre pocasie (Pezinok) 
-LAT = 48.2899
-LON = 17.2666
+# Suradnice pre pocasie  
+LAT = 0
+LON = 0
 
 # EduPage prihlasovacie udaje
 EDUPAGE_SUBDOMAIN = "nazov.skoly"  # iba nazov pred .edupage.org
