@@ -1,6 +1,7 @@
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import asyncio
 import ctypes
+from ctypes import cast, POINTER
 from datetime import date, timedelta
 import json
 import os
@@ -13,10 +14,13 @@ import webbrowser
 import psutil
 from edupage_api import Edupage
 from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as MediaManager
+import comtypes
+from comtypes import CLSCTX_ALL
+from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 
-# Suradnice pre pocasie
-LAT = 0
-LON = 0
+# Suradnice pre pocasie (nastav si vlastne)
+LAT = 48.1486
+LON = 17.1077
 
 # EduPage prihlasovacie udaje
 EDUPAGE_SUBDOMAIN = "nazov.skoly"  # iba nazov pred .edupage.org
@@ -84,6 +88,27 @@ def send_youtube_shortcut(action):
         press_key(VK_P)
         ctypes.windll.user32.keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0)
 
+def set_volume(level):
+    try:
+        comtypes.CoInitialize()
+        vol_scalar = max(0.0, min(1.0, float(level) / 100.0))
+        devices = AudioUtilities.GetSpeakers()
+        if hasattr(devices, "EndpointVolume"):
+            volume = devices.EndpointVolume
+        else:
+            interface = devices.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
+            volume = cast(interface, POINTER(IAudioEndpointVolume))
+        volume.SetMute(0, None)
+        volume.SetMasterVolumeLevelScalar(vol_scalar, None)
+        print("Hlasitost nastavena na:", int(round(vol_scalar * 100)), "%")
+    except Exception as e:
+        print("Chyba hlasitosti:", type(e).__name__, e)
+    finally:
+        try:
+            comtypes.CoUninitialize()
+        except Exception:
+            pass
+
 def launch_app(app):
     try:
         if app == "vscode":
@@ -95,14 +120,12 @@ def launch_app(app):
                 subprocess.Popen([update_exe, "--processStart", "Discord.exe"])
             else:
                 subprocess.Popen("start discord:", shell=True)
-        elif app == "gemini":
-            shortcut = os.path.join(os.path.expanduser("~"), "Desktop", "Gemini.lnk")
-            if os.path.exists(shortcut):
-                os.startfile(shortcut)
+        elif app == "brave":
+            brave_path = r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"
+            if os.path.exists(brave_path):
+                subprocess.Popen([brave_path])
             else:
-                webbrowser.open("https://gemini.google.com")
-        elif app == "lock":
-            ctypes.windll.user32.LockWorkStation()
+                subprocess.Popen("start brave", shell=True)
     except Exception as e:
         print("Chyba pri spustani:", app, e)
 
@@ -126,8 +149,8 @@ def fetch_edupage():
     if EDUPAGE_SUBDOMAIN == "nazov.skoly" or EDUPAGE_USERNAME == "tvoje.meno":
         return {
             "timetable": [],
-            "substitution": ["Nastav EDUPAGE údaje v Widget_app.py"],
-            "error": "Nastav EDUPAGE údaje v Widget_app.py"
+            "substitution": ["Nastav EDUPAGE údaje v widget.py"],
+            "error": "Nastav EDUPAGE údaje v widget.py"
         }
     try:
         edupage = Edupage()
@@ -428,8 +451,7 @@ HTML = """
   }
   .deck-vscode { color: #38bdf8; }
   .deck-discord { color: #818cf8; }
-  .deck-gemini { color: #60a5fa; }
-  .deck-lock { color: #f87171; }
+  .deck-brave { color: #fb923c; }
 
   /* 4. STRANA: YOUTUBE OVLADAC */
   .media-page {
@@ -437,8 +459,8 @@ HTML = """
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    padding-top: 28px;
-    gap: 16px;
+    padding-top: 18px;
+    gap: 14px;
     height: 100%;
   }
   #track-title {
@@ -488,6 +510,41 @@ HTML = """
   }
   .btn-play:active {
     background: #cc0029;
+  }
+  .vol-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 90%;
+    max-width: 390px;
+    margin-top: 12px;
+  }
+  #vol-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 32px;
+    border-radius: 16px;
+    background: #21262d;
+    outline: none;
+    touch-action: pan-x;
+  }
+  #vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #ff0033;
+    border: 3px solid #fff;
+    cursor: pointer;
+  }
+  #vol-val {
+    font-size: 20px;
+    font-weight: bold;
+    color: #c9d1d9;
+    width: 56px;
+    text-align: right;
   }
 
   /* 5. STRANA: EDUPAGE */
@@ -659,13 +716,9 @@ HTML = """
             <span class="deck-icon deck-discord">💬</span>
             <span>Discord</span>
           </button>
-          <button class="deck-btn" onclick="launchApp(event, 'gemini')">
-            <span class="deck-icon deck-gemini">✨</span>
-            <span>Gemini</span>
-          </button>
-          <button class="deck-btn" onclick="launchApp(event, 'lock')">
-            <span class="deck-icon deck-lock">🔒</span>
-            <span>Zamknúť PC</span>
+          <button class="deck-btn" onclick="launchApp(event, 'brave')">
+            <span class="deck-icon deck-brave">🦁</span>
+            <span>Brave</span>
           </button>
         </div>
       </div>
@@ -679,6 +732,10 @@ HTML = """
           <button class="btn" onclick="sendMedia(event, 'prev')">⏮</button>
           <button class="btn btn-play" onclick="sendMedia(event, 'playpause')">⏯</button>
           <button class="btn" onclick="sendMedia(event, 'next')">⏭</button>
+        </div>
+        <div class="vol-wrap">
+          <input type="range" id="vol-slider" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="setVolume(this.value)">
+          <span id="vol-val">50%</span>
         </div>
       </div>
     </div>
@@ -826,6 +883,15 @@ HTML = """
     fetch('/media/' + action + '?t=' + Date.now(), { cache: 'no-store' });
   }
 
+  function updateVolLabel(val) {
+    document.getElementById('vol-val').innerText = val + "%";
+  }
+
+  function setVolume(val) {
+    updateVolLabel(val);
+    fetch('/volume/' + val + '?t=' + Date.now(), { cache: 'no-store' });
+  }
+
   function launchApp(e, app) {
     if (e) e.preventDefault();
     fetch('/launch/' + app + '?t=' + Date.now(), { cache: 'no-store' });
@@ -885,6 +951,12 @@ class Handler(BaseHTTPRequestHandler):
             elif path.startswith('/media/'):
                 action = path.split('/')[-1]
                 send_youtube_shortcut(action)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"ok")
+            elif path.startswith('/volume/'):
+                level = path.split('/')[-1]
+                set_volume(level)
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write(b"ok")
