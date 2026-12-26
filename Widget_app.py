@@ -1,4 +1,5 @@
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+import asyncio
 import ctypes
 from datetime import date, timedelta
 import json
@@ -11,8 +12,9 @@ import urllib.request
 import webbrowser
 import psutil
 from edupage_api import Edupage
+from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as MediaManager
 
-# Suradnice pre pocasie  
+# Suradnice pre pocasie
 LAT = 0
 LON = 0
 
@@ -94,43 +96,31 @@ def launch_app(app):
             else:
                 subprocess.Popen("start discord:", shell=True)
         elif app == "gemini":
-            webbrowser.open("https://gemini.google.com")
+            shortcut = os.path.join(os.path.expanduser("~"), "Desktop", "Gemini.lnk")
+            if os.path.exists(shortcut):
+                os.startfile(shortcut)
+            else:
+                webbrowser.open("https://gemini.google.com")
         elif app == "lock":
             ctypes.windll.user32.LockWorkStation()
     except Exception as e:
         print("Chyba pri spustani:", app, e)
 
+async def _read_media_title_async():
+    sessions = await MediaManager.request_async()
+    current_session = sessions.get_current_session()
+    if current_session:
+        info = await current_session.try_get_media_properties_async()
+        if info and info.title:
+            return info.title
+    return "Nič nehrá"
+
 def get_youtube_title():
-    found_title = ""
-
-    EnumWindows = ctypes.windll.user32.EnumWindows
-    EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
-    GetWindowText = ctypes.windll.user32.GetWindowTextW
-    GetWindowTextLength = ctypes.windll.user32.GetWindowTextLengthW
-    IsWindowVisible = ctypes.windll.user32.IsWindowVisible
-
-    def callback(hwnd, lParam):
-        nonlocal found_title
-        if IsWindowVisible(hwnd):
-            length = GetWindowTextLength(hwnd)
-            if length > 0:
-                buf = ctypes.create_unicode_buffer(length + 1)
-                GetWindowText(hwnd, buf, length + 1)
-                title = buf.value
-                if "YouTube" in title:
-                    clean = title
-                    for suffix in [" - Brave", " - Google Chrome", " - Microsoft Edge", " - Mozilla Firefox", " - Opera"]:
-                        if clean.endswith(suffix):
-                            clean = clean[:-len(suffix)]
-                    if clean.endswith(" - YouTube"):
-                        clean = clean[:-10]
-                    if clean.strip() and clean.strip() != "YouTube":
-                        found_title = clean.strip()
-                        return False
-        return True
-
-    EnumWindows(EnumWindowsProc(callback), 0)
-    return found_title if found_title else "Nič nehrá"
+    try:
+        title = asyncio.run(_read_media_title_async())
+        return title if title else "Nič nehrá"
+    except Exception:
+        return "Nič nehrá"
 
 def fetch_edupage():
     if EDUPAGE_SUBDOMAIN == "nazov.skoly" or EDUPAGE_USERNAME == "tvoje.meno":
@@ -400,12 +390,17 @@ HTML = """
   .deck-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
+    grid-auto-rows: 102px;
     gap: 16px;
-    width: 72%;
+    width: 76%;
     max-width: 340px;
-    height: 68%;
-    max-height: 220px;
+    max-height: 88%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 4px 20px 4px;
+  }
+  .deck-grid::-webkit-scrollbar {
+    display: none;
   }
   .deck-btn {
     background: #161b22;
@@ -441,12 +436,13 @@ HTML = """
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 20px;
+    justify-content: flex-start;
+    padding-top: 28px;
+    gap: 16px;
     height: 100%;
   }
   #track-title {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: bold;
     color: #fff;
     text-align: center;
@@ -462,15 +458,16 @@ HTML = """
     align-items: stretch;
     justify-content: center;
     gap: 14px;
-    width: 100%;
-    height: 130px;
+    width: 90%;
+    max-width: 390px;
+    height: 108px;
   }
   .btn {
     background: #161b22;
     color: #fff;
     border: none;
-    border-radius: 22px;
-    font-size: 40px;
+    border-radius: 20px;
+    font-size: 38px;
     flex: 1;
     display: flex;
     align-items: center;
@@ -482,12 +479,12 @@ HTML = """
   }
   .btn:active {
     background: #21262d;
-    transform: scale(0.96);
+    transform: scale(0.95);
   }
   .btn-play {
     background: #ff0033;
-    font-size: 46px;
-    flex: 1.4;
+    font-size: 42px;
+    flex: 1.3;
   }
   .btn-play:active {
     background: #cc0029;
@@ -679,9 +676,9 @@ HTML = """
       <div class="media-page">
         <div id="track-title">Nič nehrá</div>
         <div class="controls">
-          <button class="btn" onpointerdown="sendMedia(event, 'prev')">⏮</button>
-          <button class="btn btn-play" onpointerdown="sendMedia(event, 'playpause')">⏯</button>
-          <button class="btn" onpointerdown="sendMedia(event, 'next')">⏭</button>
+          <button class="btn" onclick="sendMedia(event, 'prev')">⏮</button>
+          <button class="btn btn-play" onclick="sendMedia(event, 'playpause')">⏯</button>
+          <button class="btn" onclick="sendMedia(event, 'next')">⏭</button>
         </div>
       </div>
     </div>
