@@ -4,7 +4,7 @@ Lokálny webový dashboard pre mobil (hodiny, výkon PC, sieť, Stream Deck, You
 
 ## 1. Inštalácia knižníc (CMD)
 Pred prvým spustením si v príkazovom riadku (CMD) nainštaluj potrebné knižnice:
-psutil, edupage-api
+psutil, edupage-api, winrt-runtime, winrt-Windows.Media.Control
 
 ## 2. Uprava údajov
 otvor subor Widget_app.py
