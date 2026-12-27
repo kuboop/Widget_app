@@ -149,8 +149,8 @@ def fetch_edupage():
     if EDUPAGE_SUBDOMAIN == "nazov.skoly" or EDUPAGE_USERNAME == "tvoje.meno":
         return {
             "timetable": [],
-            "substitution": ["Nastav EDUPAGE údaje v widget.py"],
-            "error": "Nastav EDUPAGE údaje v widget.py"
+            "substitution": ["Nastav EDUPAGE údaje v Widget_app.py"],
+            "error": "Nastav EDUPAGE údaje v Widget_app.py"
         }
     try:
         edupage = Edupage()
@@ -458,18 +458,17 @@ HTML = """
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    padding-top: 18px;
-    gap: 14px;
+    justify-content: center;
+    gap: 24px;
     height: 100%;
   }
   #track-title {
-    font-size: 22px;
+    font-size: 24px;
     font-weight: bold;
     color: #fff;
     text-align: center;
     max-width: 96%;
-    line-height: 1.25;
+    line-height: 1.3;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -479,17 +478,17 @@ HTML = """
     display: flex;
     align-items: stretch;
     justify-content: center;
-    gap: 14px;
-    width: 90%;
-    max-width: 390px;
-    height: 108px;
+    gap: 16px;
+    width: 92%;
+    max-width: 420px;
+    height: 118px;
   }
   .btn {
     background: #161b22;
     color: #fff;
     border: none;
-    border-radius: 20px;
-    font-size: 38px;
+    border-radius: 22px;
+    font-size: 40px;
     flex: 1;
     display: flex;
     align-items: center;
@@ -505,26 +504,36 @@ HTML = """
   }
   .btn-play {
     background: #ff0033;
-    font-size: 42px;
+    font-size: 46px;
     flex: 1.3;
   }
   .btn-play:active {
     background: #cc0029;
   }
-  .vol-wrap {
+
+  /* 5. STRANA: HLASITOST */
+  .vol-page {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 14px;
-    width: 90%;
-    max-width: 390px;
-    margin-top: 12px;
+    justify-content: flex-start;
+    padding: 26px 16px 0 16px;
+    gap: 36px;
+    height: 100%;
+  }
+  #vol-val {
+    font-size: 64px;
+    font-weight: bold;
+    color: #fff;
+    line-height: 1;
   }
   #vol-slider {
-    flex: 1;
+    width: 96%;
+    max-width: 600px;
     -webkit-appearance: none;
     appearance: none;
-    height: 32px;
-    border-radius: 16px;
+    height: 78px;
+    border-radius: 39px;
     background: #21262d;
     outline: none;
     touch-action: pan-x;
@@ -532,22 +541,15 @@ HTML = """
   #vol-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 46px;
-    height: 46px;
+    width: 96px;
+    height: 96px;
     border-radius: 50%;
     background: #ff0033;
-    border: 3px solid #fff;
+    border: 4px solid #fff;
     cursor: pointer;
   }
-  #vol-val {
-    font-size: 20px;
-    font-weight: bold;
-    color: #c9d1d9;
-    width: 56px;
-    text-align: right;
-  }
 
-  /* 5. STRANA: EDUPAGE */
+  /* 6. STRANA: EDUPAGE */
   .edu-page {
     display: flex;
     flex-direction: column;
@@ -733,14 +735,18 @@ HTML = """
           <button class="btn btn-play" onclick="sendMedia(event, 'playpause')">⏯</button>
           <button class="btn" onclick="sendMedia(event, 'next')">⏭</button>
         </div>
-        <div class="vol-wrap">
-          <input type="range" id="vol-slider" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="setVolume(this.value)">
-          <span id="vol-val">50%</span>
-        </div>
       </div>
     </div>
 
-    <!-- 5. stranka: EduPage -->
+    <!-- 5. stranka: Hlasitost -->
+    <div class="page">
+      <div class="vol-page">
+        <div id="vol-val">50%</div>
+        <input type="range" id="vol-slider" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="setVolume(this.value)">
+      </div>
+    </div>
+
+    <!-- 6. stranka: EduPage -->
     <div class="page">
       <div class="edu-page">
         <div class="edu-tabs">
