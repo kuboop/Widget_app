@@ -18,47 +18,22 @@ import comtypes
 from comtypes import CLSCTX_ALL
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 
-# Suradnice pre pocasie (Vinosady)
-LAT = 48.3136
-LON = 17.2889
+# Suradnice pre pocasie (nastav si vlastne)
+LAT = 48.1486
+LON = 17.1077
 
 # EduPage prihlasovacie udaje
-EDUPAGE_SUBDOMAIN = "spsezoska"  # iba nazov pred .edupage.org
-EDUPAGE_USERNAME = "JakubPinter"
-EDUPAGE_PASSWORD = "28092009Jp"
+EDUPAGE_SUBDOMAIN = "nazov.skoly"  # iba nazov pred .edupage.org
+EDUPAGE_USERNAME = "tvoje.meno"
+EDUPAGE_PASSWORD = "tvoje.heslo"
 
-# Virtualne klavesy pre Windows
-VK_SHIFT = 0x10
-VK_N = 0x4E
-VK_P = 0x50
-VK_K = 0x4B  # Play/Pause priamo v YouTube
+# Systemove medialne klavesy pre Windows (funguju na pozadi v kazdej karte)
+VK_MEDIA_NEXT_TRACK = 0xB0
+VK_MEDIA_PREV_TRACK = 0xB1
+VK_MEDIA_PLAY_PAUSE = 0xB3
 
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
-
-def find_youtube_hwnd():
-    found_hwnd = None
-
-    EnumWindows = ctypes.windll.user32.EnumWindows
-    EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
-    GetWindowText = ctypes.windll.user32.GetWindowTextW
-    GetWindowTextLength = ctypes.windll.user32.GetWindowTextLengthW
-    IsWindowVisible = ctypes.windll.user32.IsWindowVisible
-
-    def callback(hwnd, lParam):
-        nonlocal found_hwnd
-        if IsWindowVisible(hwnd):
-            length = GetWindowTextLength(hwnd)
-            if length > 0:
-                buf = ctypes.create_unicode_buffer(length + 1)
-                GetWindowText(hwnd, buf, length + 1)
-                if "YouTube" in buf.value:
-                    found_hwnd = hwnd
-                    return False
-        return True
-
-    EnumWindows(EnumWindowsProc(callback), 0)
-    return found_hwnd
 
 def press_key(vk_code, extended=False):
     flags_down = KEYEVENTF_EXTENDEDKEY if extended else 0
@@ -68,25 +43,12 @@ def press_key(vk_code, extended=False):
     ctypes.windll.user32.keybd_event(vk_code, 0, flags_up, 0)
 
 def send_youtube_shortcut(action):
-    hwnd = find_youtube_hwnd()
-    if hwnd:
-        if ctypes.windll.user32.IsIconic(hwnd):
-            ctypes.windll.user32.ShowWindow(hwnd, 9)
-        ctypes.windll.user32.SetForegroundWindow(hwnd)
-        time.sleep(0.08)
-
     if action == 'playpause':
-        press_key(VK_K)
+        press_key(VK_MEDIA_PLAY_PAUSE, extended=True)
     elif action == 'next':
-        ctypes.windll.user32.keybd_event(VK_SHIFT, 0, 0, 0)
-        time.sleep(0.02)
-        press_key(VK_N)
-        ctypes.windll.user32.keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0)
+        press_key(VK_MEDIA_NEXT_TRACK, extended=True)
     elif action == 'prev':
-        ctypes.windll.user32.keybd_event(VK_SHIFT, 0, 0, 0)
-        time.sleep(0.02)
-        press_key(VK_P)
-        ctypes.windll.user32.keybd_event(VK_SHIFT, 0, KEYEVENTF_KEYUP, 0)
+        press_key(VK_MEDIA_PREV_TRACK, extended=True)
 
 def set_volume(level):
     try:
@@ -120,31 +82,12 @@ def launch_app(app):
                 subprocess.Popen([update_exe, "--processStart", "Discord.exe"])
             else:
                 subprocess.Popen("start discord:", shell=True)
-        elif app == "gemini":
-            shortcut = os.path.join(os.path.expanduser("~"), "Desktop", "Gemini.lnk")
-            if os.path.exists(shortcut):
-                os.startfile(shortcut)
-            else:
-                webbrowser.open("https://gemini.google.com")
-        elif app == "idle":
-            subprocess.Popen(["pythonw", "-m", "idlelib.idle"])
-        elif app == "ghub":
-            ghub_path = r"C:\Program Files\LGHUB\system_tray\lghub_system_tray.exe"
-            ghub_alt = r"C:\Program Files\LGHUB\lghub.exe"
-            if os.path.exists(ghub_path):
-                subprocess.Popen([ghub_path])
-            elif os.path.exists(ghub_alt):
-                subprocess.Popen([ghub_alt])
-            else:
-                subprocess.Popen("start lghub:", shell=True)
         elif app == "brave":
             brave_path = r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"
             if os.path.exists(brave_path):
                 subprocess.Popen([brave_path])
             else:
                 subprocess.Popen("start brave", shell=True)
-        elif app == "onedrive":
-            webbrowser.open("https://zochova-my.sharepoint.com/")
     except Exception as e:
         print("Chyba pri spustani:", app, e)
 
@@ -168,8 +111,8 @@ def fetch_edupage():
     if EDUPAGE_SUBDOMAIN == "nazov.skoly" or EDUPAGE_USERNAME == "tvoje.meno":
         return {
             "timetable": [],
-            "substitution": ["Nastav EDUPAGE údaje v widget.py"],
-            "error": "Nastav EDUPAGE údaje v widget.py"
+            "substitution": ["Nastav EDUPAGE údaje v Widget_app.py"],
+            "error": "Nastav EDUPAGE údaje v Widget_app.py"
         }
     try:
         edupage = Edupage()
@@ -365,6 +308,24 @@ HTML = """
     padding: 14px;
   }
 
+  /* VERTIKALNY POD-SLIDE (YOUTUBE + HLASITOST) */
+  .page-vstack {
+    padding: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .page-vstack::-webkit-scrollbar {
+    display: none;
+  }
+  .v-slide {
+    width: 100%;
+    height: 100vh;
+    scroll-snap-align: start;
+    padding: 14px;
+  }
+
   /* 1. STRANA: HODINY + DATUM */
   .clock-page {
     display: flex;
@@ -421,78 +382,22 @@ HTML = """
     color: #3fb950;
   }
 
-  /* 3. STRANA: STREAM DECK */
-  .deck-page {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    width: 100%;
-  }
-  .deck-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    grid-auto-rows: 102px;
-    gap: 16px;
-    width: 76%;
-    max-width: 340px;
-    max-height: 88%;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 8px 4px 20px 4px;
-  }
-  .deck-grid::-webkit-scrollbar {
-    display: none;
-  }
-  .deck-btn {
-    background: #161b22;
-    color: #fff;
-    border: none;
-    border-radius: 18px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    touch-action: manipulation;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .deck-btn:active {
-    background: #21262d;
-    transform: scale(0.95);
-  }
-  .deck-icon {
-    font-size: 28px;
-  }
-  .deck-vscode { color: #38bdf8; }
-  .deck-discord { color: #818cf8; }
-  .deck-gemini { color: #60a5fa; }
-  .deck-idle { color: #facc15; }
-  .deck-ghub { color: #38bdf8; }
-  .deck-brave { color: #fb923c; }
-  .deck-onedrive { color: #60a5fa; }
-
-  /* 4. STRANA: YOUTUBE OVLADAC */
+  /* 3. STRANA: YOUTUBE OVLADAC */
   .media-page {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    padding-top: 18px;
-    gap: 14px;
+    justify-content: center;
+    gap: 24px;
     height: 100%;
   }
   #track-title {
-    font-size: 22px;
+    font-size: 24px;
     font-weight: bold;
     color: #fff;
     text-align: center;
     max-width: 96%;
-    line-height: 1.25;
+    line-height: 1.3;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -502,17 +407,17 @@ HTML = """
     display: flex;
     align-items: stretch;
     justify-content: center;
-    gap: 14px;
-    width: 90%;
-    max-width: 390px;
-    height: 108px;
+    gap: 16px;
+    width: 92%;
+    max-width: 420px;
+    height: 118px;
   }
   .btn {
     background: #161b22;
     color: #fff;
     border: none;
-    border-radius: 20px;
-    font-size: 38px;
+    border-radius: 22px;
+    font-size: 40px;
     flex: 1;
     display: flex;
     align-items: center;
@@ -528,26 +433,36 @@ HTML = """
   }
   .btn-play {
     background: #ff0033;
-    font-size: 42px;
+    font-size: 46px;
     flex: 1.3;
   }
   .btn-play:active {
     background: #cc0029;
   }
-  .vol-wrap {
+
+  /* 3. STRANA (DOLE): HLASITOST */
+  .vol-page {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 14px;
-    width: 90%;
-    max-width: 390px;
-    margin-top: 12px;
+    justify-content: flex-start;
+    padding: 26px 16px 0 16px;
+    gap: 36px;
+    height: 100%;
+  }
+  #vol-val {
+    font-size: 64px;
+    font-weight: bold;
+    color: #fff;
+    line-height: 1;
   }
   #vol-slider {
-    flex: 1;
+    width: 96%;
+    max-width: 600px;
     -webkit-appearance: none;
     appearance: none;
-    height: 32px;
-    border-radius: 16px;
+    height: 78px;
+    border-radius: 39px;
     background: #21262d;
     outline: none;
     touch-action: pan-x;
@@ -555,20 +470,57 @@ HTML = """
   #vol-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 46px;
-    height: 46px;
+    width: 96px;
+    height: 96px;
     border-radius: 50%;
     background: #ff0033;
-    border: 3px solid #fff;
+    border: 4px solid #fff;
     cursor: pointer;
   }
-  #vol-val {
+
+  /* 4. STRANA: STREAM DECK (VELKOST AKO KARTY VYKONU) */
+  .deck-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+  }
+  .deck-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 12px;
+    width: 66%;
+    height: 100%;
+  }
+  .deck-btn {
+    background: #161b22;
+    color: #fff;
+    border: none;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     font-size: 20px;
     font-weight: bold;
-    color: #c9d1d9;
-    width: 56px;
-    text-align: right;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
   }
+  .deck-btn:active {
+    background: #21262d;
+    transform: scale(0.95);
+  }
+  .deck-icon {
+    font-size: 34px;
+  }
+  .deck-vscode { color: #38bdf8; }
+  .deck-discord { color: #818cf8; }
+  .deck-brave { color: #fb923c; }
 
   /* 5. STRANA: EDUPAGE */
   .edu-page {
@@ -727,7 +679,27 @@ HTML = """
       </div>
     </div>
 
-    <!-- 3. stranka: Stream Deck -->
+    <!-- 3. stranka: YouTube (hore) + Hlasitost (dole) -->
+    <div class="page page-vstack">
+      <div class="v-slide">
+        <div class="media-page">
+          <div id="track-title">Nič nehrá</div>
+          <div class="controls">
+            <button class="btn" onclick="sendMedia(event, 'prev')">⏮</button>
+            <button class="btn btn-play" onclick="sendMedia(event, 'playpause')">⏯</button>
+            <button class="btn" onclick="sendMedia(event, 'next')">⏭</button>
+          </div>
+        </div>
+      </div>
+      <div class="v-slide">
+        <div class="vol-page">
+          <div id="vol-val">50%</div>
+          <input type="range" id="vol-slider" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="setVolume(this.value)">
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. stranka: Stream Deck -->
     <div class="page">
       <div class="deck-page">
         <div class="deck-grid">
@@ -739,42 +711,10 @@ HTML = """
             <span class="deck-icon deck-discord">💬</span>
             <span>Discord</span>
           </button>
-          <button class="deck-btn" onclick="launchApp(event, 'gemini')">
-            <span class="deck-icon deck-gemini">✨</span>
-            <span>Gemini</span>
-          </button>
-          <button class="deck-btn" onclick="launchApp(event, 'idle')">
-            <span class="deck-icon deck-idle">🐍</span>
-            <span>IDLE</span>
-          </button>
-          <button class="deck-btn" onclick="launchApp(event, 'ghub')">
-            <span class="deck-icon deck-ghub">🖱️</span>
-            <span>G HUB</span>
-          </button>
           <button class="deck-btn" onclick="launchApp(event, 'brave')">
             <span class="deck-icon deck-brave">🦁</span>
             <span>Brave</span>
           </button>
-          <button class="deck-btn" onclick="launchApp(event, 'onedrive')">
-            <span class="deck-icon deck-onedrive">☁️</span>
-            <span>OneDrive</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 4. stranka: YouTube ovladac -->
-    <div class="page">
-      <div class="media-page">
-        <div id="track-title">Nič nehrá</div>
-        <div class="controls">
-          <button class="btn" onclick="sendMedia(event, 'prev')">⏮</button>
-          <button class="btn btn-play" onclick="sendMedia(event, 'playpause')">⏯</button>
-          <button class="btn" onclick="sendMedia(event, 'next')">⏭</button>
-        </div>
-        <div class="vol-wrap">
-          <input type="range" id="vol-slider" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="setVolume(this.value)">
-          <span id="vol-val">50%</span>
         </div>
       </div>
     </div>
