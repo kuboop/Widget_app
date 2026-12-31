@@ -19,8 +19,8 @@ from comtypes import CLSCTX_ALL
 from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 
 # Suradnice pre pocasie (nastav si vlastne)
-LAT = 48.1486
-LON = 17.1077
+LAT = 0
+LON = 0
 
 # EduPage prihlasovacie udaje
 EDUPAGE_SUBDOMAIN = "nazov.skoly"  # iba nazov pred .edupage.org
